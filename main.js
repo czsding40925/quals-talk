@@ -222,7 +222,7 @@ addEventListener("keydown", e => {
   if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(e.shiftKey && e.key === " " ? -1 : 1); }
   else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(-1); }
   else if (e.key === "Home") { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); }
-  else if (e.key === "g" || e.key === "G") { setView(gaussTarget ? 0 : 1); }
+  else if (e.key === "g" || e.key === "G") { if (!window.obtainToggle?.()) setView(gaussTarget ? 0 : 1); }   // obtain.js slides first
   else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
 });
 addEventListener("scroll", () => { const [i, s] = current(); stepnum.textContent = `${i + 1} / ${s.length}`; }, { passive: true });

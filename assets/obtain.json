@@ -1,0 +1,137 @@
+{
+ "a1": {
+  "render": "assets/approach1/train_render.mp4",
+  "gauss": "assets/approach1/train_gauss.mp4",
+  "render_webm": "assets/approach1/train_render.webm",
+  "gauss_webm": "assets/approach1/train_gauss.webm",
+  "poster_render": "assets/approach1/poster_render.webp",
+  "poster_gauss": "assets/approach1/poster_gauss.webp",
+  "photos": [
+   "assets/approach1/photo_0.jpg",
+   "assets/approach1/photo_1.jpg",
+   "assets/approach1/photo_2.jpg",
+   "assets/approach1/photo_3.jpg",
+   "assets/approach1/photo_4.jpg",
+   "assets/approach1/photo_5.jpg"
+  ],
+  "n_views": 185,
+  "steps": 30000,
+  "minutes": 4.686644911766052,
+  "rerun_minutes": 7.992293818791707,
+  "rerun_test_psnr": 27.106642246246338,
+  "n_final": 1000000,
+  "snaps": [
+   {
+    "it": 0,
+    "n": 138766,
+    "frame": 0
+   },
+   {
+    "it": 100,
+    "n": 138766,
+    "frame": 30
+   },
+   {
+    "it": 300,
+    "n": 138766,
+    "frame": 60
+   },
+   {
+    "it": 1000,
+    "n": 168669,
+    "frame": 90
+   },
+   {
+    "it": 3000,
+    "n": 447511,
+    "frame": 120
+   },
+   {
+    "it": 7000,
+    "n": 1000000,
+    "frame": 150
+   },
+   {
+    "it": 15000,
+    "n": 1000000,
+    "frame": 180
+   },
+   {
+    "it": 30000,
+    "n": 1000000,
+    "frame": 210
+   }
+  ],
+  "fps": 24,
+  "frames": 282,
+  "bytes": {
+   "render.mp4": 3712734,
+   "render.webm": 4266644,
+   "gauss.mp4": 8568266,
+   "gauss.webm": 6979192
+  },
+  "webm_note": "VP9 transcodes of the mp4s (crf 36; the Gaussians clip crf 44)"
+ },
+ "a2": {
+  "variant": "6v",
+  "inputs": [
+   "assets/approach2/input_0.jpg",
+   "assets/approach2/input_1.jpg",
+   "assets/approach2/input_2.jpg",
+   "assets/approach2/input_3.jpg",
+   "assets/approach2/input_4.jpg",
+   "assets/approach2/input_5.jpg"
+  ],
+  "n_views": 6,
+  "context": [
+   0,
+   2,
+   4,
+   6,
+   8,
+   10
+  ],
+  "targets": [
+   1,
+   3,
+   5,
+   7,
+   9
+  ],
+  "n_targets": 5,
+  "n": 622080,
+  "spz": "assets/approach2/garden_6v.spz",
+  "spz_bytes": 10475842,
+  "ply_bytes": 102022126,
+  "video": "assets/approach2/garden_6v_render.mp4",
+  "video_webm": "assets/approach2/garden_6v_render.webm",
+  "poster": "assets/approach2/poster.webp",
+  "novel": {
+   "index": 5,
+   "render": "assets/approach2/novel_render.webp",
+   "photo": "assets/approach2/novel_photo.webp"
+  },
+  "psnr": 22.30645179748535,
+  "ssim": 0.6696395874023438,
+  "lpips": 0.1824140101671219,
+  "time_s": 0.0872,
+  "time_src": "DepthSplat DL3DV 6-view eval, 270x480, mean encoder time over 139 warm passes (H100)",
+  "cold_encoder": [
+   1,
+   1.1756980419158936
+  ],
+  "model": "DepthSplat (CVPR'25), shipped DL3DV checkpoint 02c7b19d, frozen",
+  "cam": {
+   "fov_deg": 45,
+   "radius": 4.3,
+   "height": 0.9,
+   "look_y": -0.3,
+   "yaw_deg": -52,
+   "amp_deg": 22
+  },
+  "psnr_per_view": [
+   22.30645179748535
+  ]
+ },
+ "note": "written by claude_notes/tools/quals_page_1205/build_obtain.py (12/05); every number is measured"
+}

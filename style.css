@@ -102,3 +102,53 @@ h2 { font-size: clamp(36px, 6vw, 96px); line-height: 1.04; letter-spacing: -.03e
   .reveal { opacity: 1; transform: none; }
   .slide { min-height: 7.5in; page-break-before: always; } .progress, .stepnum { display: none; }
 }
+
+/* ---------- how we get the Gaussians (draft 12/05) ---------- */
+.slide.wide { max-width: 1400px; padding-top: 6vh; padding-bottom: 6vh; }
+.lede { font-size: clamp(17px, 1.7vw, 26px); color: #d2d2d7; max-width: 900px; line-height: 1.4; margin: .9em 0 0; }
+.foot.small { font-size: clamp(14px, 1.3vw, 19px); color: var(--dim); margin-top: 4vh; }
+figure { margin: 0; }
+figcaption { color: var(--dim); font-size: clamp(13px, 1.1vw, 17px); margin-top: .7em; }
+figcaption b { color: var(--fg); font-weight: 600; }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.thumbs img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; display: block; }
+.arrow, .parrow { color: #6e6e73; font-size: clamp(24px, 2.6vw, 44px); align-self: center; padding-bottom: 1.6em; }
+/* width capped by height so the 16:9 clip + heading fit one 100vh slide (and one PDF page) */
+.optim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2.6fr); gap: clamp(12px, 2vw, 32px); width: min(100%, 112vh); margin-top: 4vh; align-items: center; }
+.vid { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #111; }
+.vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .5s; }
+.vid video.under, .novel img.under { opacity: 0; }
+.toggle.inline { position: static; transform: none; opacity: 1; pointer-events: auto; display: inline-flex; margin-top: 10px; }
+.pipe-foot { opacity: 0; transition: opacity .7s; } .pipe-foot.on { opacity: 1; }
+/* approach 2: sticky pipeline, one column revealed per click */
+.pipe-section { position: relative; height: 400vh; }
+.pipe-stage { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 6vh 16px; max-width: 1500px; margin: 0 auto; }
+.pipe { display: grid; grid-template-columns: minmax(0, 1.1fr) auto minmax(0, .8fr) auto minmax(0, 1.25fr) auto minmax(0, 1.25fr);
+  gap: clamp(8px, 1.4vw, 24px); width: 100%; margin-top: 6vh; align-items: center; }
+.pipe [data-k] { opacity: .08; transform: translateY(16px); transition: opacity .7s, transform .7s; }
+.pipe [data-k].on { opacity: 1; transform: none; }
+.thumbs.six { grid-template-columns: repeat(2, 1fr); }
+.thumbs.six img { aspect-ratio: 16 / 9; }
+.model { aspect-ratio: 1 / 1; border-radius: 22px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .5em;
+  background: linear-gradient(135deg, rgba(154, 208, 255, .16), rgba(199, 166, 255, .16)); border: 1px solid var(--line); padding: 12px; }
+.mname { font-size: clamp(18px, 1.8vw, 30px); font-weight: 700; letter-spacing: -.01em; }
+.msub { color: var(--dim); font-size: clamp(12px, 1vw, 15px); }
+.live, .novel { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #111; }
+.live canvas, .live video, .novel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .4s; }
+.live video { opacity: 0; } .live.fallback video { opacity: 1; } .live.fallback canvas { opacity: 0; }
+.nvswap button { font: inherit; color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer; }
+.nvswap button[aria-pressed="true"] { color: var(--fg); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .optim-row { grid-template-columns: 1fr; } .optim-row .arrow { transform: rotate(90deg); padding: 0; }
+  .pipe { grid-template-columns: 1fr; } .pipe .parrow { transform: rotate(90deg); padding: 0; }
+  .pipe-section { height: auto; } .pipe-stage { position: relative; height: auto; } .pipe [data-k] { opacity: 1; transform: none; }
+}
+@media print {
+  .pipe-section { height: auto; } .pipe-stage { position: relative; height: 7.5in; page-break-before: always; }
+  .pipe [data-k], .pipe-foot { opacity: 1 !important; transform: none !important; }
+  .slide.wide, .pipe-stage { padding-top: .35in; padding-bottom: .35in; }
+  .vid video, .live video, .live canvas { display: none; }
+  .vid { background: center / cover no-repeat var(--poster-r, #111); } .live { background: center / cover no-repeat var(--poster-f, #111); }
+  .toggle.inline { display: none; }
+}

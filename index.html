@@ -75,8 +75,70 @@
   <p class="credit">Scene: “garden”, Mip-NeRF 360 (Barron et al., CVPR 2022). Trained with gsplat (MCMC, 30k steps); rendered live with Spark.</p>
 </section>
 
+<!-- How we obtain the Gaussians (draft, 12/05). Approach 1: per-scene optimization, a looped clip of real training
+     snapshots (iterations 0..30k, log-spaced). Approach 2: feed-forward, a 4-step pipeline revealed one click at a time.
+     Media + numbers come from assets/obtain.json (written by build_obtain.py from the 12/05 run, measured not typed). -->
+<section id="optim" class="slide wide" data-step>
+  <p class="eyebrow reveal">How we get the Gaussians · Approach 1</p>
+  <h2 class="reveal">Per-scene optimization.</h2>
+  <p class="lede reveal">Render, compare with a photo, nudge every Gaussian. Repeat <span class="o-steps">30,000</span> times.</p>
+  <div class="optim-row reveal">
+    <figure class="photos">
+      <div class="thumbs" id="o-thumbs"></div>
+      <figcaption><b id="o-views">185</b> posed photos</figcaption>
+    </figure>
+    <div class="arrow" aria-hidden="true">→</div>
+    <figure class="clip">
+      <div class="vid" id="o-vid">
+        <video id="o-render" muted loop playsinline preload="auto"></video>
+        <video id="o-gauss" muted loop playsinline preload="auto" class="under"></video>
+      </div>
+      <div class="toggle inline" id="o-toggle" role="tablist" aria-label="Clip view">
+        <button role="tab" id="o-t-render" aria-selected="true">Rendering</button>
+        <button role="tab" id="o-t-gauss" aria-selected="false">Gaussians</button>
+      </div>
+    </figure>
+  </div>
+  <p class="foot small reveal" id="o-foot">One scene, one GPU: <span id="o-min">—</span> minutes, from SfM points to <span id="o-n">—</span> Gaussians.</p>
+</section>
+
+<section id="ff" class="pipe-section">
+  <div class="pipe-stage">
+    <p class="eyebrow">How we get the Gaussians · Approach 2</p>
+    <h2>Feed-forward.</h2>
+    <p class="lede">A network trained on thousands of scenes predicts the Gaussians in one pass. No per-scene optimization.</p>
+    <div class="pipe" id="pipe">
+      <figure class="pcol" data-k="0">
+        <div class="thumbs six" id="f-thumbs"></div>
+        <figcaption><b id="f-views">6</b> posed photos</figcaption>
+      </figure>
+      <div class="parrow" data-k="1" aria-hidden="true">→</div>
+      <figure class="pcol" data-k="1">
+        <div class="model"><span class="mname">DepthSplat</span><span class="msub">pretrained on DL3DV · frozen</span></div>
+        <figcaption>one forward pass · <b id="f-time">—</b></figcaption>
+      </figure>
+      <div class="parrow" data-k="2" aria-hidden="true">→</div>
+      <figure class="pcol" data-k="2">
+        <div class="live" id="f-live"><canvas id="f-gs"></canvas><video id="f-vid" muted loop playsinline preload="none"></video></div>
+        <figcaption><b id="f-n">—</b> Gaussians, one per pixel</figcaption>
+      </figure>
+      <div class="parrow" data-k="3" aria-hidden="true">→</div>
+      <figure class="pcol" data-k="3">
+        <div class="novel" id="f-novel"><img id="f-nv" alt="novel view, rendered"><img id="f-gt" alt="held-out photo" class="under"></div>
+        <figcaption>novel view · <span class="nvswap"><button id="f-b-r" aria-pressed="true">render</button> / <button id="f-b-p" aria-pressed="false">photo</button></span></figcaption>
+      </figure>
+    </div>
+    <p class="foot small pipe-foot" id="f-foot"></p>
+  </div>
+  <div class="anchor" data-step data-p="0"></div>
+  <div class="anchor" data-step data-p="0.34"></div>
+  <div class="anchor" data-step data-p="0.67"></div>
+  <div class="anchor" data-step data-p="1"></div>
+</section>
+
 <div class="progress" id="progress"></div>
 <div class="stepnum" id="stepnum"></div>
 <script type="module" src="main.js"></script>
+<script type="module" src="obtain.js"></script>
 </body>
 </html>
