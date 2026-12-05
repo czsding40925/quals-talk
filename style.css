@@ -1,14 +1,17 @@
 :root {
   --bg: #000; --fg: #f5f5f7; --dim: #86868b; --accent1: #9ad0ff; --accent2: #c7a6ff;
+  --glass: rgba(28, 28, 30, .62); --line: rgba(255, 255, 255, .12);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 
-/* ---------- hero: 250vh tall, sticky stage ---------- */
-.hero { position: relative; height: 250vh; }
+/* ---------- 3D stage: 700vh tall, sticky 100vh canvas ---------- */
+.stage-section { position: relative; height: 700vh; }
 .stage { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; }
+.anchor { position: absolute; left: 0; width: 1px; height: 1px; }
 #gs, .poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .poster { object-fit: cover; filter: brightness(.75); transition: opacity .8s; }
 .poster.gone { opacity: 0; }
@@ -17,18 +20,46 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .vignette { position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.35) 100%),
               linear-gradient(to bottom, rgba(0,0,0,.2), transparent 25%, transparent 80%, #000 100%); }
-.hero-copy { position: absolute; top: 0; left: 0; right: 0; height: 100vh; display: flex; flex-direction: column;
-  justify-content: center; align-items: center; text-align: center; padding: 0 16px; pointer-events: none;
-  will-change: opacity, transform; }
-.hero-step { position: absolute; height: 1px; width: 1px; }
+
+.title-card { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 0 16px; pointer-events: none; will-change: opacity, transform;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.35), transparent 70%); }
 .eyebrow { color: var(--dim); font-size: clamp(14px, 1.4vw, 21px); font-weight: 600; letter-spacing: .02em; margin: 0 0 .6em; }
 h1 { font-size: clamp(40px, 7.2vw, 112px); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; margin: 0;
   text-shadow: 0 2px 40px rgba(0,0,0,.45); }
 .sub { font-size: clamp(18px, 2.1vw, 32px); font-weight: 500; margin: .8em 0 0; color: #e8e8ed; }
 .byline { font-size: clamp(14px, 1.3vw, 19px); color: var(--dim); margin-top: 1.6em; }
 .hint { position: absolute; bottom: 4vh; left: 50%; transform: translateX(-50%); color: var(--dim); font-size: 14px;
-  top: calc(100vh - 8vh); height: 0; white-space: nowrap; transition: opacity .4s; }
+  white-space: nowrap; transition: opacity .4s; }
 kbd { border: 1px solid #444; border-radius: 4px; padding: 0 5px; font-family: var(--font); }
+
+/* ---------- Rendering | Gaussians toggle (Apple segmented control) ---------- */
+.toggle { position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%) translateY(12px); display: flex; gap: 4px;
+  padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  opacity: 0; pointer-events: none; transition: opacity .5s, transform .5s; z-index: 5; }
+.toggle.on { opacity: 1; pointer-events: auto; transform: translateX(-50%); }
+.toggle button { font: 600 clamp(15px, 1.3vw, 19px) var(--font); color: #d2d2d7; background: transparent; border: 0;
+  padding: .55em 1.3em; border-radius: 999px; cursor: pointer; transition: background .3s, color .3s; }
+.toggle button[aria-selected="true"] { background: #f5f5f7; color: #000; }
+
+/* ---------- one-Gaussian card ---------- */
+.gcard { position: absolute; right: clamp(16px, 5vw, 96px); top: 50%; transform: translateY(-50%) translateX(24px);
+  width: min(460px, calc(100vw - 32px)); padding: clamp(18px, 2vw, 32px); border-radius: 22px;
+  background: var(--glass); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+  opacity: 0; pointer-events: none; transition: opacity .6s, transform .6s; z-index: 5; }
+.gcard.on { opacity: 1; transform: translateY(-50%); }
+.gcard dl { display: grid; grid-template-columns: auto 1fr; gap: .55em 1.1em; margin: .4em 0 0; font-size: clamp(15px, 1.25vw, 20px); }
+.gcard dt { color: var(--dim); font-weight: 600; }
+.gcard dd { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em .8em; }
+.gcard .sym { font-weight: 600; }
+.gcard .val { font-family: var(--mono); font-size: .82em; color: #d2d2d7; display: inline-flex; align-items: center; gap: .5em; }
+.gcard .note { color: var(--dim); font-size: .8em; margin-top: -.35em; }
+.swatch { display: inline-block; width: .95em; height: .95em; border-radius: 50%; border: 1px solid var(--line); }
+.gcard .total { margin: 1.1em 0 0; padding-top: .8em; border-top: 1px solid var(--line); font-size: clamp(18px, 1.6vw, 26px); font-weight: 700; }
+.gcard .count { margin: .3em 0 0; font-size: clamp(22px, 2.3vw, 38px); font-weight: 700; letter-spacing: -.02em; }
+.gcard .count span { background: linear-gradient(90deg, var(--accent1), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ---------- slides ---------- */
 .slide { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -51,15 +82,23 @@ h2 { font-size: clamp(36px, 6vw, 96px); line-height: 1.04; letter-spacing: -.03e
 .progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: linear-gradient(90deg, var(--accent1), var(--accent2)); z-index: 10; }
 .stepnum { position: fixed; right: 16px; bottom: 12px; color: #48484a; font-size: 12px; font-variant-numeric: tabular-nums; z-index: 10; }
 
-@media (max-width: 640px) { .stats { grid-template-columns: 1fr; gap: 28px; } }
+@media (max-width: 760px) {
+  .stats { grid-template-columns: 1fr; gap: 28px; }
+  .gcard { top: auto; bottom: 16px; right: 16px; transform: translateY(24px); }
+  .gcard.on { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .reveal { transition: none; opacity: 1; transform: none; } }
 
-/* ---------- print / PDF backup: one step per page, poster instead of WebGL ---------- */
+/* ---------- print / PDF backup: title page + the parameter card + slides; WebGL prints as the poster ---------- */
 @media print {
   @page { size: 13.333in 7.5in; margin: 0; }
   body { background: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .hero { height: 7.5in; } .stage { position: relative; height: 7.5in; }
-  #gs { display: none; } .poster { opacity: 1 !important; filter: brightness(.7); }
-  .hero-copy { height: 7.5in; } .reveal { opacity: 1; transform: none; }
-  .slide { min-height: 7.5in; page-break-before: always; } .progress, .stepnum, .hint { display: none; }
+  /* page 1 = title over the poster; page 2 = the parameter card (the WebGL steps in between can't print) */
+  .stage-section { height: 15in; } .stage { position: relative; height: 7.5in; overflow: visible; }
+  #gs, .toggle, .hint, .anchor, .vignette { display: none; } .poster { opacity: 1 !important; filter: brightness(.7); }
+  .title-card { opacity: 1 !important; transform: none !important; }
+  .gcard { position: absolute; top: 9in; left: 50%; right: auto; opacity: 1 !important; transform: translateX(-50%) !important;
+    background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .reveal { opacity: 1; transform: none; }
+  .slide { min-height: 7.5in; page-break-before: always; } .progress, .stepnum { display: none; }
 }
