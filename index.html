@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Quals Talk</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/",
+    "@sparkjsdev/spark": "./vendor/spark/spark.module.min.js"
+} }
+</script>
+</head>
+<body>
+<!-- Section 1: hero. The canvas is sticky for the whole section; scroll scrubs the camera. -->
+<section id="hero" class="hero" data-step>
+  <div class="stage">
+    <img id="poster" class="poster" src="assets/poster.png" alt="">
+    <canvas id="gs"></canvas>
+    <div class="vignette"></div>
+  </div>
+  <div class="hero-copy">
+    <p class="eyebrow reveal">Qualifying Exam · Winter 2027</p>
+    <h1 class="reveal">Compress the latent,<br>not the Gaussians.</h1>
+    <p class="sub reveal">Rate-distortion for feed-forward 3D Gaussian Splatting</p>
+    <p class="byline reveal">Connor · Stanford University</p>
+  </div>
+  <div class="hint" id="hint">Scroll, or press <kbd>→</kbd></div>
+  <!-- invisible step anchors inside the tall hero so a clicker can walk the camera move -->
+  <div class="hero-step" data-step style="top:150vh"></div>
+</section>
+
+<!-- Section 2: one intro "slide". Numbers are filled from assets/scene.json (measured, not typed). -->
+<section id="intro" class="slide" data-step>
+  <p class="eyebrow reveal">The object we compress</p>
+  <h2 class="reveal">One scene.<br><span class="grad" id="n-gauss">≈1 M</span> Gaussians.</h2>
+  <div class="stats reveal">
+    <div><span class="big" id="s-ply">—</span><span class="lbl">as a standard PLY</span></div>
+    <div><span class="big" id="s-web">—</span><span class="lbl">as the <span id="s-fmt">SPZ</span> above</span></div>
+    <div><span class="big" id="s-ratio">—</span><span class="lbl">smaller, with a fixed quantizer + gzip</span></div>
+  </div>
+  <p class="foot reveal">Per-scene optimization: <span id="s-min">—</span> GPU-minutes for one scene, from <span id="s-views">—</span> posed photos.
+    Feed-forward models do it in one pass, and that pass has a single chokepoint worth coding.</p>
+  <p class="credit">Scene: “garden”, Mip-NeRF 360 (Barron et al., CVPR 2022). Trained with gsplat (MCMC, 30k steps); rendered live with Spark.</p>
+</section>
+
+<div class="progress" id="progress"></div>
+<div class="stepnum" id="stepnum"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+ "file": "garden.spz",
+ "format": "SPZ",
+ "sh": 3,
+ "web_bytes": 28569762,
+ "ply_bytes": 236001478,
+ "n_gaussians": 1000000,
+ "n_views": 185,
+ "train_minutes": 4.686644911766052,
+ "test_psnr": 27.121647119522095,
+ "fov_deg": 45,
+ "path": {
+  "radius": 4.3,
+  "height": 0.9,
+  "yaw0_deg": -0.7312669917775356,
+  "sweep_deg": 70,
+  "look_y": -0.3,
+  "dolly": 0.25
+ },
+ "source": "garden_sh3_o0_c0.spz",
+ "raster": {
+  "mode": "classic",
+  "pre_blur": 0.3,
+  "aa_blur": 0.0
+ }
+}
