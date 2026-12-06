@@ -1,6 +1,7 @@
-// Quals scroll page. One sticky Spark (three.js) canvas drives the whole 3D stage:
-//   step 0  title over the scene        step 1  the rendering alone (talk over it)
-//   step 2  + "Rendering | Gaussians"   step 3  fly-in to one Gaussian + its parameters
+// Quals scroll page. One fixed Spark (three.js) canvas (#gs-layer), clipped to whichever stage section is on screen:
+//   stage A (#stage):  title over the scene -> the rendering alone -> + "Rendering | Gaussians" (orbit scrubs with scroll)
+//   the two approaches (#optim, #ff; obtain.js) cover it
+//   stage B (#stage2): the scene again + "how much storage?" -> fly-in to one Gaussian + its parameters -> #sizes chart
 // Scroll scrubs it; arrows / PageUp-PageDown / space (what clickers send) jump between [data-step] anchors;
 // G toggles Rendering/Gaussians; F fullscreen; drag looks around and eases back.
 // URL knobs for tuning on a projector: ?gstride=8&gshrink=0.6&gfall=0.25&gstd=2 (Gaussians view), gdist=0.42, glum=0.62
@@ -16,19 +17,33 @@ const clamp01 = x => Math.min(1, Math.max(0, x));
 const ease = x => (x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 const ramp = (p, a, b) => ease(clamp01((p - a) / (b - a)));   // eased 0->1 as p goes a->b
 
-// stage scroll fractions (must match the data-p anchors in index.html)
-const PH = { titleOut: [0.0, 0.08], orbit: [0.0, 0.45], toggleOn: 0.40, fly: [0.55, 0.90], cardOn: 0.88 };
+// stage scroll fractions (must match the data-p anchors in index.html). A: orbit over the whole stage; B: the camera
+// holds the orbit's end pose (continuous with A), the question fades, then the fly-in.
+const PH = { titleOut: [0.0, 0.08], orbit: [0.0, 1.0], toggleOn: 0.9, qOut: [0.12, 0.3], fly: [0.3, 0.92], cardOn: 0.9 };
 
-const stage = $("stage"), canvas = $("gs"), poster = $("poster");
-function stageP() {
-  const r = stage.getBoundingClientRect(), span = stage.offsetHeight - innerHeight;
-  return clamp01(-r.top / span);
-}
+const stageA = $("stage"), stageB = $("stage2"), layer = $("gs-layer"), canvas = $("gs"), poster = $("poster");
+const pOf = st => clamp01(-st.getBoundingClientRect().top / (st.offsetHeight - innerHeight));
+// which stage owns the camera: B once its top has entered the viewport, else A
+function stageP() { const b = stageB.getBoundingClientRect().top < innerHeight; return { b, p: pOf(b ? stageB : stageA) }; }
 function placeAnchors() {
-  const span = stage.offsetHeight - innerHeight;
-  stage.querySelectorAll(".anchor").forEach(a => { a.style.top = `${+a.dataset.p * span}px`; });
+  for (const st of [stageA, stageB]) {
+    const span = st.offsetHeight - innerHeight;
+    st.querySelectorAll(".anchor").forEach(a => { a.style.top = `${+a.dataset.p * span}px`; });
+  }
 }
 placeAnchors(); addEventListener("resize", placeAnchors);
+// show the fixed layer only through the stage sections' on-screen rectangles (the opaque-black slides between cover it)
+function clipLayer() {
+  let top = innerHeight, bot = 0;
+  for (const st of [stageA, stageB]) {
+    const r = st.getBoundingClientRect(), t = Math.max(0, r.top), b = Math.min(innerHeight, r.bottom);
+    if (b > t) { top = Math.min(top, t); bot = Math.max(bot, b); }
+  }
+  const vis = bot > top;
+  layer.style.visibility = vis ? "visible" : "hidden";
+  if (vis) layer.style.clipPath = `inset(${top}px 0 ${innerHeight - bot}px 0)`;
+  return vis;
+}
 
 // ---------------- Rendering / Gaussians toggle ----------------
 let gaussTarget = 0;                         // 0 = rendering, 1 = Gaussians (animated toward)
@@ -136,13 +151,13 @@ if (renderer && meta) {
   let t = 0, gmix = 0, lastKey = "";
   const tmp = new THREE.Vector3(), tgt = new THREE.Vector3();
   renderer.setAnimationLoop(() => {
-    if (stage.getBoundingClientRect().bottom < 0) return;              // stage scrolled away
-    const p = stageP();
+    if (!clipLayer()) return;                                         // no stage on screen
+    const { b: inB, p } = stageP();
     if (!still) t += 0.0006;
     if (!down) { drag.yaw *= 0.95; drag.pitch *= 0.95; }
     gmix += (gaussTarget - gmix) * 0.12; if (Math.abs(gaussTarget - gmix) < 1e-3) gmix = gaussTarget;
 
-    const eo = ramp(p, ...PH.orbit), ef = ramp(p, ...PH.fly);
+    const eo = inB ? 1 : ramp(p, ...PH.orbit), ef = inB ? ramp(p, ...PH.fly) : 0;
     const pos = orbitPose(eo, Math.sin(t) * 3 * (1 - ef));
     pos.lerp(flyEnd, ef); tgt.copy(orbitTarget).lerp(fMu, ef);
     // drag: rotate the camera about whatever it is looking at
@@ -153,11 +168,11 @@ if (renderer && meta) {
     camera.position.copy(tgt).add(tmp); camera.lookAt(tgt); shiftView(ef);
 
     // fades: scene/Gaussians views go out as we fly in; the single Gaussian + its shell come in
-    const g = gmix * (1 - ef), keep = 1 - ramp(p, PH.fly[0], PH.fly[0] + 0.6 * (PH.fly[1] - PH.fly[0]));
+    const g = gmix * (1 - ef), keep = inB ? 1 - ramp(p, PH.fly[0], PH.fly[0] + 0.6 * (PH.fly[1] - PH.fly[0])) : 1;
     sceneMesh.opacity = (1 - g) * keep;
     if (gaussMesh) gaussMesh.opacity = g * keep;
-    if (oneMesh) oneMesh.opacity = ramp(p, PH.fly[0] + 0.3 * (PH.fly[1] - PH.fly[0]), PH.fly[1]);
-    const sh = ramp(p, PH.fly[1] - 0.05, PH.fly[1] + 0.02);
+    if (oneMesh) oneMesh.opacity = inB ? ramp(p, PH.fly[0] + 0.3 * (PH.fly[1] - PH.fly[0]), PH.fly[1]) : 0;
+    const sh = inB ? ramp(p, PH.fly[1] - 0.05, PH.fly[1] + 0.02) : 0;
     shell.visible = sh > 0.01; shell.traverse(o => { if (o.material) o.material.opacity = o.material.userData.base * sh; });
     // flat, crisp ellipsoids in the Gaussians view; normal Gaussian kernel otherwise
     spark.falloff = base.falloff + (knob("gfall", 0.25) - base.falloff) * g;
@@ -181,30 +196,22 @@ if (renderer && meta) {
 }
 
 // ---------------- overlays driven by the stage position ----------------
-const title = $("title"), hint = $("hint"), toggle = $("toggle"), gcard = $("gcard"), bar = $("progress");
+const title = $("title"), hint = $("hint"), toggle = $("toggle"), gcard = $("gcard"), question = $("question"), bar = $("progress");
 function onScroll() {
-  const p = stageP(), k = clamp01(p / PH.titleOut[1]);
+  const pA = pOf(stageA), pB = pOf(stageB), k = clamp01(pA / PH.titleOut[1]), inB = stageP().b;
   title.style.opacity = String(1 - k); title.style.transform = `translateY(${-k * 60}px) scale(${1 - k * 0.04})`;
-  hint.style.opacity = p > 0.01 ? "0" : "1";
-  toggle.classList.toggle("on", p >= PH.toggleOn && p < PH.fly[0]);
-  gcard.classList.toggle("on", p >= PH.cardOn && p <= 1 && stage.getBoundingClientRect().bottom > innerHeight * 0.5);
-  if (p >= PH.fly[0] && gaussTarget) setView(0);                     // the fly-in always lands on the rendering kernel
+  hint.style.opacity = pA > 0.01 ? "0" : "1";
+  toggle.classList.toggle("on", !inB && pA >= PH.toggleOn && stageA.getBoundingClientRect().bottom > innerHeight * 0.5);
+  const q = ramp(pB, ...PH.qOut); question.style.opacity = String(1 - q); question.style.transform = `translateY(${-q * 50}px)`;
+  gcard.classList.toggle("on", pB >= PH.cardOn && stageB.getBoundingClientRect().bottom > innerHeight * 0.5);
+  if (inB && gaussTarget) setView(0);                                 // stage B always flies in on the rendering kernel
+  clipLayer();
   bar.style.width = `${100 * scrollY / (document.documentElement.scrollHeight - innerHeight)}%`;
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
 const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.3 });
 document.querySelectorAll(".reveal").forEach(el => io.observe(el));
-
-// ---------------- measured numbers for the bytes slide ----------------
-if (meta) {
-  const mb = b => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`);
-  const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
-  set("n-gauss", meta.n_gaussians >= 1e6 ? `${(meta.n_gaussians / 1e6).toFixed(1)} M` : `${Math.round(meta.n_gaussians / 1e3)} k`);
-  set("s-ply", mb(meta.ply_bytes)); set("s-web", mb(meta.web_bytes)); set("s-fmt", meta.format);
-  set("s-ratio", `${(meta.ply_bytes / meta.web_bytes).toFixed(0)}×`);
-  set("s-min", meta.train_minutes.toFixed(0)); set("s-views", meta.n_views);
-}
 
 // ---------------- talk mode: step through [data-step] anchors ----------------
 const steps = () => [...document.querySelectorAll("[data-step]")].map(el => Math.round(el.getBoundingClientRect().top + scrollY)).sort((a, b) => a - b);

@@ -8,9 +8,17 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 
-/* ---------- 3D stage: 700vh tall, sticky 100vh canvas ---------- */
-.stage-section { position: relative; height: 700vh; }
+/* ---------- 3D: one fixed canvas layer (clipped by main.js to the stage sections on screen) + two tall stage sections
+   with sticky 100vh overlay boxes; the sections pass pointer events through to the canvas (drag to look) ---------- */
+.gs-layer { position: fixed; inset: 0; z-index: 0; }
+.stage-section { position: relative; z-index: 1; pointer-events: none; }
+.stage-a { height: 500vh; } .stage-b { height: 450vh; }
 .stage { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; }
+.slide, .pipe-section { position: relative; z-index: 1; background: var(--bg); }
+.question { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 0 16px; will-change: opacity, transform;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,.45), transparent 70%); }
+.question h2 { text-shadow: 0 2px 40px rgba(0,0,0,.5); }
 .anchor { position: absolute; left: 0; width: 1px; height: 1px; }
 #gs, .poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .poster { object-fit: cover; filter: brightness(.75); transition: opacity .8s; }
@@ -93,12 +101,15 @@ h2 { font-size: clamp(36px, 6vw, 96px); line-height: 1.04; letter-spacing: -.03e
 @media print {
   @page { size: 13.333in 7.5in; margin: 0; }
   body { background: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  /* page 1 = title over the poster; page 2 = the parameter card (the WebGL steps in between can't print) */
-  .stage-section { height: 15in; } .stage { position: relative; height: 7.5in; overflow: visible; }
-  #gs, .toggle, .hint, .anchor, .vignette { display: none; } .poster { opacity: 1 !important; filter: brightness(.7); }
+  /* 5 pages: stage A = title over the poster | approach 1 | approach 2 | stage B = the parameter card over the poster |
+     sizes chart (the WebGL steps can't print; the fixed layer would repeat on every page, so it is hidden) */
+  .gs-layer, .toggle, .hint, .anchor, .question { display: none !important; }
+  .stage-section { height: 7.5in; page-break-before: always; background: linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.3)), center / cover no-repeat url(assets/poster.png); }
+  .stage-a { page-break-before: auto; }
+  .stage { position: relative; height: 7.5in; overflow: visible; }
   .title-card { opacity: 1 !important; transform: none !important; }
-  .gcard { position: absolute; top: 9in; left: 50%; right: auto; opacity: 1 !important; transform: translateX(-50%) !important;
-    background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .gcard { opacity: 1 !important; transform: translateY(-50%) !important; background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .chart .bar { transition: none; } .chart .numbers { display: none; } #sizes { padding-top: .35in; padding-bottom: .35in; }
   .reveal { opacity: 1; transform: none; }
   .slide { min-height: 7.5in; page-break-before: always; } .progress, .stepnum { display: none; }
 }
@@ -152,3 +163,53 @@ figcaption b { color: var(--fg); font-weight: 600; }
   .vid { background: center / cover no-repeat var(--poster-r, #111); } .live { background: center / cover no-repeat var(--poster-f, #111); }
   .toggle.inline { display: none; }
 }
+
+/* ---------- storage chart (#sizes; sizes.js) ---------- */
+.chart { width: min(100%, 1100px); margin: 5vh 0 3vh; text-align: left; }
+.chart .row { display: grid; grid-template-columns: minmax(150px, 22%) 1fr; gap: 0 18px; align-items: center; padding: .45em 0;
+  border-top: 1px solid var(--line); cursor: default; }
+.chart .row:first-child { border-top: 0; }
+.chart .who { font-size: clamp(15px, 1.35vw, 21px); font-weight: 600; line-height: 1.2; }
+.chart .who small { display: block; color: var(--dim); font-weight: 500; font-size: .74em; margin-top: .15em; }
+.chart .track { position: relative; height: clamp(26px, 3.2vh, 38px); }
+.chart .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; min-width: 3px; width: 0;
+  transition: width 1.1s cubic-bezier(.2,.7,.2,1), opacity .3s; }
+/* categorical slots 1-3 of the dataviz reference palette, dark steps (validated all-pairs on #000, 12/05) */
+:root { --c-raw: #338ced; --c-post: #e76624; --c-retrain: #00a888; }
+.chart .bar.raw, .legend .bar-raw { background: var(--c-raw); } .chart .bar.post, .legend .bar-post { background: var(--c-post); }
+.chart .bar.retrain, .legend .bar-retrain { background: var(--c-retrain); }
+.legend .bar-pending { background: repeating-linear-gradient(45deg, rgba(255,255,255,.3) 0 3px, transparent 3px 6px); border: 1px dashed #8e8e93; }
+.chart .bar.pending { background: repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 6px, transparent 6px 12px); border: 1px dashed #636366; }
+.chart .lab { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: clamp(14px, 1.25vw, 19px);
+  font-variant-numeric: tabular-nums; padding-left: 10px; left: 0; transition: left 1.1s cubic-bezier(.2,.7,.2,1); }
+.chart .lab.inside { transform: translate(-100%, -50%); padding: 0 12px 0 0; } .chart .lab.inside .ps { color: #e8e8ed; }
+.chart .unit { color: #6e6e73; font-size: 12px; text-align: right; }
+#sizes .chart .tip { display: inline-block; } #sizes .chart .numbers { display: inline-block; margin-left: 1.5em; vertical-align: top; }
+.chart .numbers { margin-top: 1em; color: var(--dim); font-size: 14px; } .chart .numbers summary { cursor: pointer; }
+.chart .numbers table { border-collapse: collapse; margin-top: .6em; width: 100%; font-variant-numeric: tabular-nums; }
+.chart .numbers td, .chart .numbers th { text-align: left; padding: .3em .8em .3em 0; border-top: 1px solid var(--line); color: #d2d2d7; font-weight: 500; }
+.chart .numbers .dim { color: var(--dim); }
+.chart .lab b { font-weight: 700; } .chart .lab .ps { color: var(--dim); margin-left: .7em; }
+.chart .row:hover .bar, .chart .row:focus-within .bar { filter: brightness(1.2); }
+.chart .row.dimmed .bar { opacity: .35; }
+.chart .axis { display: grid; grid-template-columns: minmax(150px, 22%) 1fr; gap: 0 18px; color: #6e6e73; font-size: 12px; margin-top: .4em; }
+.chart .ticks { position: relative; height: 1.2em; } .chart .ticks span { position: absolute; transform: translateX(-50%); }
+.chart .tip { margin-top: 1.2em; min-height: 2.8em; color: #d2d2d7; font-size: clamp(14px, 1.2vw, 18px); line-height: 1.4; }
+.legend { display: flex; flex-wrap: wrap; gap: .4em 1.4em; justify-content: center; color: var(--dim); font-size: clamp(13px, 1.1vw, 17px); margin-top: .6em; }
+.legend i { display: inline-block; width: .9em; height: .9em; border-radius: 3px; margin-right: .45em; vertical-align: -.1em; }
+@media (max-width: 760px) { .chart .row, .chart .axis { grid-template-columns: 1fr; } .chart .axis > :first-child { display: none; } }
+
+/* #sizes must fit one 16:9 screen with 6-7 rows (12/05 check: 960 px at 1280x720 before this block) */
+#sizes { padding-top: 4vh; padding-bottom: 3vh; justify-content: flex-start; }
+#sizes h2 { font-size: clamp(30px, 4.4vw, 68px); }
+#sizes .chart { margin: 3vh 0 1vh; }
+#sizes .chart .row, #sizes .chart .axis { grid-template-columns: minmax(200px, 31%) 1fr; }
+#sizes .chart .row { padding: .28em 0; }
+#sizes .chart .who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sizes .chart .track { height: clamp(22px, 3vh, 34px); }
+#sizes .chart .tip { margin-top: .5em; min-height: 1.4em; }
+#sizes .legend { margin-top: .3em; }
+#sizes .foot { font-size: clamp(14px, 1.25vw, 19px); }
+#sizes .credit { margin-top: 1.5vh; }
+#sizes .chart .numbers { margin-top: .4em; font-size: 13px; }
+#sizes .foot.small { margin-top: 1vh; color: #d2d2d7; }

@@ -15,64 +15,34 @@
 </script>
 </head>
 <body>
-<!-- The 3D stage: one sticky canvas for the whole section; scroll position (or a clicker step) drives it.
-     Clicker steps (data-p = fraction of the stage's scroll span):
-       0    title over the scene
-       0.10 the rendering alone, no text (talk over it)
-       0.45 same scene + a "Rendering | Gaussians" toggle (click it, or press G)
-       0.93 fly-in to one Gaussian + its parameters -->
-<section id="stage" class="stage-section">
-  <div class="stage">
-    <img id="poster" class="poster" src="assets/poster.png" alt="">
-    <canvas id="gs"></canvas>
-    <div class="vignette" id="vignette"></div>
+<!-- The 3D scene is one fixed WebGL layer behind the page (#gs-layer), clipped to whichever "stage" section is on screen;
+     the two stage sections drive one camera (main.js). Clicker steps (data-p = fraction of a stage's scroll span):
+       stage A: 0 title over the scene | 0.15 the rendering alone | 1 + "Rendering | Gaussians" toggle (click it, or G)
+       stage B (after the two approaches): 0 "how much storage?" over the scene | 1 fly-in to one Gaussian + its parameters
+     The bytes slide of the first two builds is replaced by #sizes (Connor journal 12/05 #4). -->
+<div class="gs-layer" id="gs-layer">
+  <img id="poster" class="poster" src="assets/poster.png" alt="">
+  <canvas id="gs"></canvas>
+  <div class="vignette" id="vignette"></div>
+</div>
 
+<section id="stage" class="stage-section stage-a">
+  <div class="stage">
     <div class="title-card" id="title">
       <p class="eyebrow">Qualifying Exam · Winter 2027</p>
       <h1>Compress the latent,<br>not the Gaussians.</h1>
       <p class="sub">Rate-distortion for feed-forward 3D Gaussian Splatting</p>
       <p class="byline">Connor · Stanford University</p>
     </div>
-
     <div class="toggle" id="toggle" role="tablist" aria-label="View">
       <button role="tab" id="t-render" aria-selected="true">Rendering</button>
       <button role="tab" id="t-gauss" aria-selected="false">Gaussians</button>
     </div>
-
-    <aside class="gcard" id="gcard">
-      <p class="eyebrow">One Gaussian</p>
-      <dl>
-        <dt>Position</dt><dd><span class="sym">μ ∈ ℝ³</span><span class="val" id="g-mu"></span></dd>
-        <dt>Scale</dt><dd><span class="sym">s ∈ ℝ³</span><span class="val" id="g-s"></span></dd>
-        <dt>Rotation</dt><dd><span class="sym">q ∈ ℝ⁴</span><span class="val" id="g-q"></span></dd>
-        <dt></dt><dd class="note">covariance Σ = R(q) S Sᵀ R(q)ᵀ: 3×3 symmetric, 6 dof</dd>
-        <dt>Opacity</dt><dd><span class="sym">α ∈ ℝ</span><span class="val" id="g-a"></span></dd>
-        <dt>Colour</dt><dd><span class="sym">SH, degree 3</span><span class="val"><i class="swatch" id="g-sw"></i>16 × 3 = 48</span></dd>
-      </dl>
-      <p class="total"><span id="g-floats">59</span> floats</p>
-      <p class="count">× <span id="g-n">1.0 M</span> in this scene ≈ <span id="g-mb">236 MB</span></p>
-    </aside>
-
     <div class="hint" id="hint">Scroll, or press <kbd>→</kbd></div>
   </div>
   <div class="anchor" data-step data-p="0"></div>
-  <div class="anchor" data-step data-p="0.10"></div>
-  <div class="anchor" data-step data-p="0.45"></div>
-  <div class="anchor" data-step data-p="0.93"></div>
-</section>
-
-<!-- Bytes slide (from the first build). Numbers are filled from assets/scene.json (measured, not typed). -->
-<section id="intro" class="slide" data-step>
-  <p class="eyebrow reveal">The object we compress</p>
-  <h2 class="reveal">One scene.<br><span class="grad" id="n-gauss">≈1 M</span> Gaussians.</h2>
-  <div class="stats reveal">
-    <div><span class="big" id="s-ply">—</span><span class="lbl">as a standard PLY</span></div>
-    <div><span class="big" id="s-web">—</span><span class="lbl">as the <span id="s-fmt">SPZ</span> above</span></div>
-    <div><span class="big" id="s-ratio">—</span><span class="lbl">smaller, with a fixed quantizer + gzip</span></div>
-  </div>
-  <p class="foot reveal">Per-scene optimization: <span id="s-min">—</span> GPU-minutes for one scene, from <span id="s-views">—</span> posed photos.
-    Feed-forward models do it in one pass, and that pass has a single chokepoint worth coding.</p>
-  <p class="credit">Scene: “garden”, Mip-NeRF 360 (Barron et al., CVPR 2022). Trained with gsplat (MCMC, 30k steps); rendered live with Spark.</p>
+  <div class="anchor" data-step data-p="0.15"></div>
+  <div class="anchor" data-step data-p="1"></div>
 </section>
 
 <!-- How we obtain the Gaussians (draft, 12/05). Approach 1: per-scene optimization, a looped clip of real training
@@ -136,9 +106,44 @@
   <div class="anchor" data-step data-p="1"></div>
 </section>
 
+<section id="stage2" class="stage-section stage-b">
+  <div class="stage">
+    <div class="question" id="question">
+      <p class="eyebrow">Back to the scene</p>
+      <h2>If we want to store this scene,<br><span class="grad">how much storage does it take?</span></h2>
+    </div>
+    <aside class="gcard" id="gcard">
+      <p class="eyebrow">One Gaussian</p>
+      <dl>
+        <dt>Position</dt><dd><span class="sym">μ ∈ ℝ³</span><span class="val" id="g-mu"></span></dd>
+        <dt>Scale</dt><dd><span class="sym">s ∈ ℝ³</span><span class="val" id="g-s"></span></dd>
+        <dt>Rotation</dt><dd><span class="sym">q ∈ ℝ⁴</span><span class="val" id="g-q"></span></dd>
+        <dt></dt><dd class="note">covariance Σ = R(q) S Sᵀ R(q)ᵀ: 3×3 symmetric, 6 dof</dd>
+        <dt>Opacity</dt><dd><span class="sym">α ∈ ℝ</span><span class="val" id="g-a"></span></dd>
+        <dt>Colour</dt><dd><span class="sym">SH, degree 3</span><span class="val"><i class="swatch" id="g-sw"></i>16 × 3 = 48</span></dd>
+      </dl>
+      <p class="total"><span id="g-floats">59</span> floats</p>
+      <p class="count">× <span id="g-n">1.0 M</span> in this scene ≈ <span id="g-mb">236 MB</span></p>
+    </aside>
+  </div>
+  <div class="anchor" data-step data-p="0"></div>
+  <div class="anchor" data-step data-p="1"></div>
+</section>
+
+<!-- Storage of this scene: raw formats vs real 3DGS codecs. Sizes + held-out PSNR come from assets/codecs.json (measured;
+     written by claude_notes/tools/quals_page_1205/codecs/build_codecs_json.py). Drawn by sizes.js. -->
+<section id="sizes" class="slide wide" data-step>
+  <p class="eyebrow reveal">The object we compress</p>
+  <h2 class="reveal">How much storage does it take?</h2>
+  <div class="chart reveal" id="chart" role="figure" aria-label="Storage of the garden scene by method, with held-out PSNR"></div>
+  <p class="foot small reveal" id="c-note"></p>
+  <p class="credit" id="c-credit"></p>
+</section>
+
 <div class="progress" id="progress"></div>
 <div class="stepnum" id="stepnum"></div>
 <script type="module" src="main.js"></script>
 <script type="module" src="obtain.js"></script>
+<script type="module" src="sizes.js"></script>
 </body>
 </html>

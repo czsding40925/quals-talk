@@ -1,0 +1,68 @@
+{
+ "rows": [
+  {
+   "id": "ply",
+   "name": "Standard .ply",
+   "sub": "32-bit floats, 59 per Gaussian",
+   "kind": "raw",
+   "bytes": 236001478,
+   "psnr": 27.121429681777954,
+   "n": 1000000,
+   "extra": "the trainer's own export"
+  },
+  {
+   "id": "spz",
+   "name": ".spz",
+   "sub": "fixed quantizer + gzip (what this page streams)",
+   "kind": "raw",
+   "bytes": 28569762,
+   "psnr": 26.724326133728027,
+   "n": 1000000,
+   "extra": "Niantic SPZ v3, SH degree 3; decoded and rendered with the same rasterizer"
+  },
+  {
+   "id": "fcgs_0.0001",
+   "name": "FCGS",
+   "sub": "ICLR'25 · post hoc on this .ply · λ = 1e-4",
+   "kind": "post",
+   "bytes": 28546502,
+   "psnr": 26.934255361557007,
+   "n": 999549,
+   "extra": "input = this .ply minus its 451 far-flung Gaussians (>50 units out; see the note); encode 14 s, decode 25 s on one H100, no training"
+  },
+  {
+   "id": "fcgs_0.0016",
+   "name": "FCGS",
+   "sub": "ICLR'25 · post hoc on this .ply · λ = 16e-4",
+   "kind": "post",
+   "bytes": 13777954,
+   "psnr": 26.51954706509908,
+   "n": 999549,
+   "extra": "input = this .ply minus its 451 far-flung Gaussians (>50 units out; see the note); encode 12 s, decode 18 s on one H100, no training"
+  },
+  {
+   "id": "hac_0.0005",
+   "name": "HAC",
+   "sub": "ECCV'24 · trains its own anchor 3DGS · λ = 0.0005",
+   "kind": "retrain",
+   "bytes": 37914830,
+   "psnr": 27.491535027821858,
+   "n": 754501,
+   "extra": "real bitstream, encoded and decoded (36.16 MiB incl. its MLPs; bitstream files 37,749,992 B); SSIM 0.857, LPIPS 0.124; trained 30k steps on this scene"
+  },
+  {
+   "id": "hac_0.004",
+   "name": "HAC",
+   "sub": "ECCV'24 · trains its own anchor 3DGS · λ = 0.004",
+   "kind": "retrain",
+   "bytes": 23561503,
+   "psnr": 27.25787663459778,
+   "n": 755345,
+   "extra": "real bitstream, encoded and decoded (22.47 MiB incl. its MLPs; bitstream files 23,396,698 B); SSIM 0.850, LPIPS 0.136; trained 30k steps on this scene"
+  }
+ ],
+ "note": "<b>FCGS</b> codes our .ply after the fact, no retraining (minus 451 far-flung Gaussians, 0.05%: they stretch its 16-bit position grid to ±8.9 k units, and as-is it decodes to 14.6 dB; dropping them costs 0.10 dB). <b>HAC</b> trains its own anchor-based 3DGS from the same photos, so its bars are a different 3DGS, not a compressed version of ours.",
+ "tip_default": "Hover or tap a bar for bytes, PSNR and how it was made.",
+ "credit": "Every bar is a real file or bitstream. PSNR: mean over the scene's 24 held-out photos (every 8th), 1297×840; ours and FCGS rendered with gsplat, HAC with its own renderer after decoding its bitstream. Scene: “garden”, Mip-NeRF 360.",
+ "built_by": "claude_notes/tools/quals_page_1205/codecs/build_codecs_json.py (12/05)"
+}
